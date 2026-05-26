@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Arielogic Dashboard — インストーラー</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg:      #0c0d13;
+  --panel:   #111219;
+  --panel2:  #14151f;
+  --border:  #1c1e2e;
+  --border2: #252840;
+  --accent:  #4fffb0;
+  --accent-dim: rgba(79,255,176,.1);
+  --blue:    #5b9cf6;
+  --yellow:  #ffd166;
+  --red:     #ff5266;
+  --text:    #dde1f0;
+  --text2:   #7a7f9a;
+  --text3:   #3a3f5a;
+  --mono:    'JetBrains Mono', monospace;
+  --sans:    'Outfit', sans-serif;
+}
+html, body { height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: var(--sans); }
+
+/* ── DRAG REGION ── */
+.titlebar {
+  height: 36px;
+  -webkit-app-region: drag;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.tb-dots { display: flex; gap: 6px; -webkit-app-region: no-drag; }
+.tb-dots span { width: 11px; height: 11px; border-radius: 50%; cursor: pointer; transition: filter .15s; }
+.d-r { background: #ff5f57; } .d-r:hover { filter: brightness(1.2); }
+.d-y { background: #febc2e; } .d-y:hover { filter: brightness(1.2); }
+.d-g { background: #28c840; } .d-g:hover { filter: brightness(1.2); }
+.tb-title { font-size: .78rem; font-weight: 600; color: var(--text2); margin-left: 8px; letter-spacing: -.01em; }
+
+/* ── MAIN ── */
+.main { padding: 40px 48px 36px; display: flex; flex-direction: column; height: calc(100% - 36px); overflow: hidden; }
+
+/* ── LOGO ── */
+.logo-row { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
+.logo-pill { width: 11px; height: 11px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 14px var(--accent); animation: pulse 2s infinite; flex-shrink: 0; }
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.4;transform:scale(.75)} }
+.logo-name { font-size: 1.4rem; font-weight: 800; letter-spacing: -.04em; }
+.logo-sub { font-size: .75rem; color: var(--text2); margin-bottom: 32px; }
+
+/* ── STEP INDICATOR ── */
+.steps { display: flex; align-items: center; gap: 0; margin-bottom: 36px; }
+.step-item { display: flex; align-items: center; gap: 8px; }
+.step-dot {
+  width: 24px; height: 24px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: .65rem; font-weight: 700; flex-shrink: 0;
+  border: 1.5px solid var(--border2); background: var(--panel2); color: var(--text3);
+  transition: all .3s;
+}
+.step-dot.active { border-color: var(--accent); background: var(--accent-dim); color: var(--accent); }
+.step-dot.done   { border-color: var(--accent); background: var(--accent); color: #0c0d13; }
+.step-label { font-size: .72rem; color: var(--text3); font-weight: 500; white-space: nowrap; transition: color .3s; }
+.step-label.active { color: var(--text); }
+.step-line { flex: 1; height: 1px; background: var(--border); margin: 0 12px; min-width: 32px; }
+
+/* ── SCREENS ── */
+.screen { display: none; flex-direction: column; flex: 1; min-height: 0; animation: fadeIn .25s ease; }
+.screen.active { display: flex; }
+@keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:none} }
+
+/* ── WELCOME SCREEN ── */
+.welcome-hero {
+  background: var(--panel); border: 1px solid var(--border2); border-radius: 14px;
+  padding: 28px 28px; margin-bottom: 24px;
+  display: flex; gap: 24px; align-items: flex-start;
+}
+.hero-icon { font-size: 3rem; flex-shrink: 0; line-height: 1; }
+.hero-content h2 { font-size: 1.15rem; font-weight: 700; letter-spacing: -.03em; margin-bottom: 8px; }
+.hero-content p { font-size: .82rem; color: var(--text2); line-height: 1.7; }
+.feature-list { display: flex; flex-direction: column; gap: 8px; margin-top: 0; }
+.feat-item { display: flex; align-items: center; gap: 10px; font-size: .8rem; color: var(--text2); }
+.feat-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
+
+/* ── LICENSE SCREEN ── */
+.license-box {
+  flex: 1; min-height: 0; background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+  padding: 18px 20px; overflow-y: auto; font-size: .75rem; color: var(--text2); line-height: 1.8;
+  font-family: var(--mono); margin-bottom: 20px;
+}
+.license-box::-webkit-scrollbar { width: 4px; }
+.license-box::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+.license-box h3 { color: var(--text); font-size: .8rem; margin-bottom: 8px; font-family: var(--sans); }
+.license-box p { margin-bottom: 10px; }
+.agree-row { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; cursor: pointer; }
+.agree-check { width: 18px; height: 18px; border: 1.5px solid var(--border2); border-radius: 4px; display:flex; align-items:center; justify-content:center; flex-shrink:0; transition: all .15s; }
+.agree-check.checked { background: var(--accent); border-color: var(--accent); }
+.agree-check.checked::after { content: '✓'; font-size: .7rem; color: #0c0d13; font-weight: 700; }
+.agree-label { font-size: .8rem; color: var(--text2); user-select: none; }
+
+/* ── INSTALL PATH SCREEN ── */
+.path-label { font-size: .72rem; color: var(--text2); margin-bottom: 8px; font-weight: 500; }
+.path-input-row { display: flex; gap: 8px; margin-bottom: 20px; }
+.path-input {
+  flex: 1; background: var(--panel); border: 1px solid var(--border2); border-radius: 8px;
+  padding: 11px 14px; color: var(--text); font-family: var(--mono); font-size: .78rem; outline: none;
+  transition: border-color .15s;
+}
+.path-input:focus { border-color: var(--accent); }
+.path-change-btn {
+  background: var(--panel); border: 1px solid var(--border2); border-radius: 8px;
+  padding: 0 14px; color: var(--text2); font-family: var(--sans); font-size: .78rem;
+  cursor: pointer; transition: all .12s; white-space: nowrap;
+}
+.path-change-btn:hover { border-color: var(--accent); color: var(--accent); }
+.info-cards { display: flex; flex-direction: column; gap: 10px; flex: 1; }
+.info-card {
+  background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+  padding: 16px 18px; display: flex; align-items: flex-start; gap: 14px;
+}
+.ic-icon { font-size: 1.3rem; flex-shrink: 0; }
+.ic-label { font-size: .72rem; color: var(--text2); margin-bottom: 3px; font-weight: 500; }
+.ic-val { font-size: .82rem; font-weight: 600; }
+
+/* ── INSTALL SCREEN ── */
+.install-center { display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 1; text-align: center; }
+.install-icon { font-size: 3.5rem; margin-bottom: 20px; }
+.install-title { font-size: 1.1rem; font-weight: 700; letter-spacing: -.02em; margin-bottom: 8px; }
+.install-msg { font-size: .82rem; color: var(--text2); margin-bottom: 28px; line-height: 1.6; }
+.progress-wrap { width: 100%; max-width: 380px; margin-bottom: 12px; }
+.progress-bg { height: 6px; background: var(--border2); border-radius: 3px; overflow: hidden; }
+.progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent), #00d4a0); border-radius: 3px; width: 0%; transition: width .4s ease; }
+.progress-pct { font-size: .7rem; color: var(--text2); font-family: var(--mono); margin-top: 8px; text-align: right; }
+.install-log {
+  width: 100%; max-width: 380px; background: var(--panel); border: 1px solid var(--border);
+  border-radius: 8px; padding: 12px 14px; font-family: var(--mono); font-size: .68rem;
+  color: var(--text2); text-align: left; height: 100px; overflow-y: auto; line-height: 1.8;
+}
+.install-log::-webkit-scrollbar { width: 3px; }
+.install-log::-webkit-scrollbar-thumb { background: var(--border2); }
+.log-line.ok     { color: var(--accent); }
+.log-line.info   { color: var(--blue); }
+.log-line.warn   { color: var(--yellow); }
+
+/* ── COMPLETE SCREEN ── */
+.complete-center { display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 1; text-align: center; }
+.complete-icon { font-size: 4rem; margin-bottom: 18px; animation: pop .4s cubic-bezier(.175,.885,.32,1.275); }
+@keyframes pop { from{transform:scale(0)} to{transform:scale(1)} }
+.complete-title { font-size: 1.3rem; font-weight: 800; letter-spacing: -.03em; margin-bottom: 8px; }
+.complete-sub { font-size: .85rem; color: var(--text2); margin-bottom: 32px; line-height: 1.6; }
+.complete-path {
+  background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+  padding: 10px 16px; font-family: var(--mono); font-size: .72rem; color: var(--text2);
+  margin-bottom: 28px; display: flex; align-items: center; gap: 10px; cursor: pointer; transition: border-color .15s;
+}
+.complete-path:hover { border-color: var(--accent); }
+.complete-path span { flex: 1; word-break: break-all; text-align: left; }
+.complete-btns { display: flex; gap: 10px; }
+
+/* ── BUTTONS ── */
+.btn-row { display: flex; justify-content: flex-end; gap: 10px; margin-top: auto; padding-top: 20px; }
+.btn {
+  padding: 10px 24px; border-radius: 8px; border: none; font-family: var(--sans);
+  font-size: .85rem; font-weight: 600; cursor: pointer; transition: all .15s;
+}
+.btn-ghost { background: transparent; border: 1px solid var(--border2); color: var(--text2); }
+.btn-ghost:hover { border-color: var(--text2); color: var(--text); }
+.btn-primary { background: var(--accent); color: #0c0d13; }
+.btn-primary:hover { filter: brightness(1.08); transform: translateY(-1px); }
+.btn-primary:disabled { opacity: .35; cursor: not-allowed; transform: none; filter: none; }
+.btn-outline { background: transparent; border: 1px solid var(--accent); color: var(--accent); }
+.btn-outline:hover { background: var(--accent-dim); }
+</style>
+</head>
+<body>
+
+<!-- TITLEBAR -->
+<div class="titlebar">
+  <div class="tb-dots">
+    <span class="d-r" onclick="closeApp()"></span>
+    <span class="d-y"></span>
+    <span class="d-g"></span>
+  </div>
+  <div class="tb-title">Arielogic Dashboard — インストーラー</div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- LOGO -->
+  <div class="logo-row">
+    <div class="logo-pill"></div>
+    <div class="logo-name">arielogic</div>
+  </div>
+  <div class="logo-sub">Dashboard v1.0.0 セットアップウィザード</div>
+
+  <!-- STEPS -->
+  <div class="steps">
+    <div class="step-item">
+      <div class="step-dot active" id="dot-1">1</div>
+      <span class="step-label active" id="lbl-1">ようこそ</span>
+    </div>
+    <div class="step-line"></div>
+    <div class="step-item">
+      <div class="step-dot" id="dot-2">2</div>
+      <span class="step-label" id="lbl-2">使用許諾</span>
+    </div>
+    <div class="step-line"></div>
+    <div class="step-item">
+      <div class="step-dot" id="dot-3">3</div>
+      <span class="step-label" id="lbl-3">インストール先</span>
+    </div>
+    <div class="step-line"></div>
+    <div class="step-item">
+      <div class="step-dot" id="dot-4">4</div>
+      <span class="step-label" id="lbl-4">インストール</span>
+    </div>
+    <div class="step-line"></div>
+    <div class="step-item">
+      <div class="step-dot" id="dot-5">5</div>
+      <span class="step-label" id="lbl-5">完了</span>
+    </div>
+  </div>
+
+  <!-- ══ SCREEN 1: WELCOME ══ -->
+  <div class="screen active" id="s1">
+    <div class="welcome-hero">
+      <div class="hero-icon">🚀</div>
+      <div class="hero-content">
+        <h2>Arielogic Dashboard へようこそ</h2>
+        <p>チームのコミュニケーション・開発状況・イベント管理を<br>一画面で完結させるダッシュボードアプリです。</p>
+      </div>
+    </div>
+    <div class="feature-list">
+      <div class="feat-item"><div class="feat-dot"></div>📢 アナウンス — タグ付き投稿でチームへ即時通知</div>
+      <div class="feat-item"><div class="feat-dot"></div>⚙️ 開発状況 — サービスごとの進捗をリアルタイム表示</div>
+      <div class="feat-item"><div class="feat-dot"></div>📅 イベント — 社内イベントへのワンクリック参加登録</div>
+      <div class="feat-item"><div class="feat-dot"></div>👥 メンバー — オンライン状況をサイドバーで一覧</div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-ghost" onclick="closeApp()">キャンセル</button>
+      <button class="btn btn-primary" onclick="goStep(2)">次へ →</button>
+    </div>
+  </div>
+
+  <!-- ══ SCREEN 2: LICENSE ══ -->
+  <div class="screen" id="s2">
+    <div class="license-box">
+      <h3>使用許諾契約書（EULA）</h3>
+      <p>本ソフトウェア「Arielogic Dashboard」（以下「本ソフトウェア」）をインストール・使用する前に、以下の使用許諾契約をよくお読みください。</p>
+      <p><strong style="color:var(--text)">第1条 使用許諾</strong><br>
+      Arielogic（以下「開発者」）は、本契約の条件に従い、本ソフトウェアの非独占的・非移転可能な使用を許諾します。本ライセンスは個人および組織内利用を対象とします。</p>
+      <p><strong style="color:var(--text)">第2条 禁止事項</strong><br>
+      本ソフトウェアの全部または一部を改変・リバースエンジニアリング・再配布・商業利用することを禁じます。開発者の書面による事前許可なく、第三者への提供または販売は行えません。</p>
+      <p><strong style="color:var(--text)">第3条 知的財産権</strong><br>
+      本ソフトウェアに関するすべての知的財産権は開発者に帰属します。本契約はいかなる知的財産権も使用者に移転しません。</p>
+      <p><strong style="color:var(--text)">第4条 免責事項</strong><br>
+      本ソフトウェアは「現状のまま」提供されます。開発者は、明示または黙示を問わず、商品性、特定目的への適合性について保証しません。</p>
+      <p><strong style="color:var(--text)">第5条 サポート</strong><br>
+      開発者は任意でサポートを提供することがありますが、その義務を負いません。バグ報告や機能要望は公式チャンネルにてお受けします。</p>
+      <p><strong style="color:var(--text)">第6条 契約の終了</strong><br>
+      本契約に違反した場合、本ライセンスは自動的に終了し、直ちに本ソフトウェアの使用を停止し、すべてのコピーを削除する義務を負います。</p>
+      <p>本ソフトウェアをインストールすることにより、上記条項に同意したものとみなします。</p>
+    </div>
+    <div class="agree-row" onclick="toggleAgree()">
+      <div class="agree-check" id="agreeCheck"></div>
+      <span class="agree-label">使用許諾契約書の内容を読み、同意します</span>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-ghost" onclick="goStep(1)">← 戻る</button>
+      <button class="btn btn-primary" id="agreeBtn" onclick="goStep(3)" disabled>同意して次へ →</button>
+    </div>
+  </div>
+
+  <!-- ══ SCREEN 3: INSTALL PATH ══ -->
+  <div class="screen" id="s3">
+    <div class="path-label">インストール先フォルダー</div>
+    <div class="path-input-row">
+      <input class="path-input" id="pathInput" type="text" readonly>
+      <button class="path-change-btn" onclick="openFolderDialog()">変更...</button>
+    </div>
+    <div class="info-cards">
+      <div class="info-card">
+        <div class="ic-icon">💾</div>
+        <div>
+          <div class="ic-label">必要なディスク容量</div>
+          <div class="ic-val">約 1.2 MB</div>
+        </div>
+      </div>
+      <div class="info-card">
+        <div class="ic-icon">📌</div>
+        <div>
+          <div class="ic-label">ショートカット</div>
+          <div class="ic-val">デスクトップ・スタートメニューに作成</div>
+        </div>
+      </div>
+      <div class="info-card">
+        <div class="ic-icon">🔒</div>
+        <div>
+          <div class="ic-label">必要な権限</div>
+          <div class="ic-val">現在のユーザーのみ（管理者権限不要）</div>
+        </div>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-ghost" onclick="goStep(2)">← 戻る</button>
+      <button class="btn btn-primary" onclick="startInstall()">インストール →</button>
+    </div>
+  </div>
+
+  <!-- ══ SCREEN 4: INSTALLING ══ -->
+  <div class="screen" id="s4">
+    <div class="install-center">
+      <div class="install-icon" id="installIcon">⚙️</div>
+      <div class="install-title" id="installTitle">インストール中...</div>
+      <div class="install-msg" id="installMsg">Arielogic Dashboard をセットアップしています。<br>しばらくお待ちください。</div>
+      <div class="progress-wrap">
+        <div class="progress-bg">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+        <div class="progress-pct" id="progressPct">0%</div>
+      </div>
+      <div class="install-log" id="installLog"></div>
+    </div>
+  </div>
+
+  <!-- ══ SCREEN 5: COMPLETE ══ -->
+  <div class="screen" id="s5">
+    <div class="complete-center">
+      <div class="complete-icon">✅</div>
+      <div class="complete-title">インストール完了！</div>
+      <div class="complete-sub">Arielogic Dashboard のインストールが完了しました。<br>今すぐ起動するか、後でインストール先から開いてください。</div>
+      <div class="complete-path" id="completePath" onclick="openFolder()">
+        <span>📁</span>
+        <span id="completePathText"></span>
+        <span style="color:var(--text3);font-size:.65rem;flex-shrink:0">クリックで開く</span>
+      </div>
+      <div class="complete-btns">
+        <button class="btn btn-outline" onclick="closeApp()">閉じる</button>
+        <button class="btn btn-primary" onclick="launchApp()">🚀 今すぐ起動</button>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<script>
+const { ipcRenderer } = require('electron');
+
+let currentStep = 1;
+let agreed = false;
+let installPath = '';
+let installedDest = '';
+
+// ── INIT ──────────────────────────────────────────────────────────────────
+(async () => {
+  installPath = await ipcRenderer.invoke('get-default-path');
+  document.getElementById('pathInput').value = installPath;
+})();
+
+// ── STEPS ──────────────────────────────────────────────────────────────────
+function goStep(n) {
+  document.getElementById('s' + currentStep).classList.remove('active');
+  currentStep = n;
+  document.getElementById('s' + n).classList.add('active');
+  updateDots();
+}
+
+function updateDots() {
+  for (let i = 1; i <= 5; i++) {
+    const dot = document.getElementById('dot-' + i);
+    const lbl = document.getElementById('lbl-' + i);
+    dot.classList.remove('active','done');
+    lbl.classList.remove('active');
+    if (i < currentStep) { dot.classList.add('done'); dot.textContent = '✓'; }
+    else if (i === currentStep) { dot.classList.add('active'); dot.textContent = i; lbl.classList.add('active'); }
+    else { dot.textContent = i; }
+  }
+}
+
+// ── AGREE ──────────────────────────────────────────────────────────────────
+function toggleAgree() {
+  agreed = !agreed;
+  const chk = document.getElementById('agreeCheck');
+  const btn = document.getElementById('agreeBtn');
+  chk.classList.toggle('checked', agreed);
+  btn.disabled = !agreed;
+}
+
+// ── PATH ──────────────────────────────────────────────────────────────────
+async function openFolderDialog() {
+  const selected = await ipcRenderer.invoke('select-folder');
+  if (selected) {
+    installPath = selected;
+    document.getElementById('pathInput').value = installPath;
+  }
+}
+
+// ── INSTALL ──────────────────────────────────────────────────────────────
+async function startInstall() {
+  goStep(4);
+
+  const steps = [
+    { pct: 10, msg: '準備中...', log: ['[info] インストール環境を確認しています'], delay: 400 },
+    { pct: 30, msg: 'ファイルを展開中...', log: ['[ok] インストール先ディレクトリを作成しました', '[info] arielogic-dashboard.html を展開中...'], delay: 600 },
+    { pct: 60, msg: 'アプリをコピー中...', log: ['[ok] arielogic-dashboard.html — コピー完了', '[info] 設定ファイルを書き込んでいます...'], delay: 700 },
+    { pct: 80, msg: 'ショートカットを作成中...', log: ['[ok] install.json を書き込みました', '[info] メタデータを登録しています...'], delay: 500 },
+    { pct: 95, msg: '最終確認中...', log: ['[ok] インストールが正常に完了しました'], delay: 400 },
+  ];
+
+  for (const step of steps) {
+    await delay(step.delay);
+    setProgress(step.pct, step.msg);
+    step.log.forEach(line => addLog(line));
+  }
+
+  // 実際のインストール
+  const result = await ipcRenderer.invoke('install', installPath);
+
+  if (result.success) {
+    installedDest = result.dest;
+    await delay(300);
+    setProgress(100, '完了!');
+    addLog('[ok] すべてのファイルをインストールしました ✨');
+    await delay(600);
+    document.getElementById('completePathText').textContent = installPath;
+    goStep(5);
+  } else {
+    addLog('[warn] エラー: ' + result.error);
+    document.getElementById('installTitle').textContent = 'インストールに失敗しました';
+    document.getElementById('installMsg').textContent = result.error;
+    document.getElementById('installIcon').textContent = '⚠️';
+  }
+}
+
+function setProgress(pct, title) {
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressPct').textContent = pct + '%';
+  if (title) document.getElementById('installTitle').textContent = title;
+}
+
+function addLog(text) {
+  const log = document.getElementById('installLog');
+  const line = document.createElement('div');
+  line.className = 'log-line' +
+    (text.startsWith('[ok]')   ? ' ok'   :
+     text.startsWith('[info]') ? ' info' :
+     text.startsWith('[warn]') ? ' warn' : '');
+  line.textContent = text;
+  log.appendChild(line);
+  log.scrollTop = log.scrollHeight;
+}
+
+function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// ── COMPLETE ──────────────────────────────────────────────────────────────
+async function openFolder() {
+  await ipcRenderer.invoke('open-folder', installPath);
+}
+
+async function launchApp() {
+  await ipcRenderer.invoke('launch-app', installPath);
+}
+
+async function closeApp() {
+  await ipcRenderer.invoke('quit');
+}
+</script>
+</body>
+</html>

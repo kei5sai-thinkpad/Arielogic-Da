@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://fonts.googleapis.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://fonts.gstatic.com; font-src https://fonts.gstatic.com; connect-src https://*.googleapis.com https://*.firebaseio.com https://firestore.googleapis.com wss://*.firebaseio.com; img-src 'self' data:;">
+<title>arielogic Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #0c0d13;
+  --panel: #111219;
+  --panel2: #14151f;
+  --border: #1c1e2e;
+  --border2: #252840;
+  --accent: #4fffb0;
+  --accent-dim: rgba(79,255,176,.1);
+  --blue: #5b9cf6;
+  --yellow: #ffd166;
+  --red: #ff5266;
+  --purple: #a78bfa;
+  --text: #dde1f0;
+  --text2: #7a7f9a;
+  --text3: #3a3f5a;
+  --mono: 'JetBrains Mono', monospace;
+  --sans: 'Outfit', sans-serif;
+}
+html, body { height: 100%; overflow: hidden; }
+body { background: var(--bg); color: var(--text); font-family: var(--sans); display: flex; flex-direction: column; }
+
+/* ══ SCREENS ══ */
+.screen { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; background: var(--bg); }
+.screen.hidden { display: none; }
+
+/* ══ ONBOARDING ══ */
+.onboard-card {
+  background: var(--panel);
+  border: 1px solid var(--border2);
+  border-radius: 16px;
+  padding: 48px 52px;
+  width: 420px;
+  text-align: center;
+  box-shadow: 0 32px 80px rgba(0,0,0,.6);
+  animation: fadeUp .5s ease;
+}
+@keyframes fadeUp { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:none} }
+.onboard-logo { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 32px; }
+.logo-pill { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 14px var(--accent); animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.4;transform:scale(.75)} }
+.onboard-logo span { font-weight: 800; font-size: 1.3rem; letter-spacing: -.03em; }
+.onboard-card h2 { font-size: 1.5rem; font-weight: 700; letter-spacing: -.03em; margin-bottom: 8px; }
+.onboard-card p { font-size: .85rem; color: var(--text2); margin-bottom: 28px; line-height: 1.6; }
+.onboard-input {
+  width: 100%; background: var(--bg); border: 1px solid var(--border2); border-radius: 8px;
+  padding: 13px 16px; color: var(--text); font-family: var(--sans); font-size: .95rem; outline: none;
+  margin-bottom: 12px; transition: border-color .15s;
+}
+.onboard-input:focus { border-color: var(--accent); }
+.onboard-btn {
+  width: 100%; background: var(--accent); color: #0c0d13; border: none; border-radius: 8px;
+  padding: 13px; font-family: var(--sans); font-size: .95rem; font-weight: 700; cursor: pointer;
+  transition: all .15s; margin-top: 4px;
+}
+.onboard-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+.onboard-btn:disabled { opacity: .4; cursor: not-allowed; transform: none; }
+
+/* ══ PASSWORD SCREEN ══ */
+.pw-card {
+  background: var(--panel);
+  border: 1px solid var(--border2);
+  border-radius: 16px;
+  padding: 48px 52px;
+  width: 420px;
+  text-align: center;
+  box-shadow: 0 32px 80px rgba(0,0,0,.6);
+  animation: fadeUp .5s ease;
+}
+.pw-logo { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 32px; }
+.pw-logo span { font-weight: 800; font-size: 1.3rem; letter-spacing: -.03em; }
+.pw-card h2 { font-size: 1.4rem; font-weight: 700; letter-spacing: -.03em; margin-bottom: 8px; }
+.pw-card p  { font-size: .85rem; color: var(--text2); margin-bottom: 28px; line-height: 1.6; }
+.pw-input-wrap { position: relative; margin-bottom: 12px; }
+.pw-input {
+  width: 100%; background: var(--bg); border: 1px solid var(--border2); border-radius: 8px;
+  padding: 13px 44px 13px 16px; color: var(--text); font-family: var(--mono); font-size: .95rem;
+  outline: none; letter-spacing: .08em; transition: border-color .15s;
+}
+.pw-input:focus { border-color: var(--accent); }
+.pw-input.error { border-color: var(--red); animation: shake .3s ease; }
+@keyframes shake {
+  0%,100%{transform:translateX(0)} 20%{transform:translateX(-6px)} 60%{transform:translateX(6px)} 80%{transform:translateX(-3px)}
+}
+.pw-toggle {
+  position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
+  background: none; border: none; cursor: pointer; color: var(--text3); font-size: .85rem;
+  padding: 4px; transition: color .15s;
+}
+.pw-toggle:hover { color: var(--text2); }
+.pw-error { font-size: .75rem; color: var(--red); margin-bottom: 12px; min-height: 1em; transition: opacity .2s; }
+.pw-btn {
+  width: 100%; background: var(--accent); color: #0c0d13; border: none; border-radius: 8px;
+  padding: 13px; font-family: var(--sans); font-size: .95rem; font-weight: 700; cursor: pointer;
+  transition: all .15s; margin-top: 4px;
+}
+.pw-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+.pw-lock { font-size: 2rem; margin-bottom: 16px; }
+
+/* ══ APP SHELL ══ */
+#app { display: flex; flex-direction: column; height: 100%; }
+
+/* ── TITLEBAR ── */
+.titlebar {
+  height: 46px; background: var(--panel); border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; padding: 0 16px; gap: 12px; flex-shrink: 0;
+}
+.tb-dots { display: flex; gap: 6px; }
+.tb-dots span { width: 12px; height: 12px; border-radius: 50%; cursor: pointer; }
+.d-r{background:#ff5f57} .d-y{background:#febc2e} .d-g{background:#28c840}
+.tb-logo { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: .88rem; letter-spacing:-.02em; margin-left: 8px; }
+.tb-lp { width:7px; height:7px; border-radius:50%; background:var(--accent); box-shadow:0 0 8px var(--accent); animation:pulse 2s infinite; }
+.tb-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.user-chip {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--border); border-radius: 20px; padding: 4px 12px 4px 4px;
+  font-size: .78rem; cursor: pointer; transition: background .15s;
+}
+.user-chip:hover { background: var(--border2); }
+.uc-avatar { width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #0c0d13; display:flex; align-items:center; justify-content:center; font-size:.7rem; font-weight:700; }
+.tb-version { font-family: var(--mono); font-size: .6rem; color: var(--text3); padding: 3px 8px; border: 1px solid var(--border); border-radius: 3px; }
+
+/* ── NAV ── */
+.nav {
+  display: flex; align-items: center; gap: 2px;
+  padding: 8px 16px; background: var(--panel2); border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.nav-btn {
+  display: flex; align-items: center; gap: 7px;
+  padding: 7px 16px; border-radius: 7px; border: none; background: transparent;
+  color: var(--text2); font-family: var(--sans); font-size: .82rem; font-weight: 500;
+  cursor: pointer; transition: all .12s; white-space: nowrap;
+}
+.nav-btn:hover { background: var(--border); color: var(--text); }
+.nav-btn.active { background: var(--accent-dim); color: var(--accent); }
+.nav-btn .nb-icon { font-size: .95rem; }
+.nav-badge {
+  background: var(--red); color: #fff; border-radius: 10px;
+  font-size: .58rem; font-weight: 700; padding: 1px 5px; margin-left: 2px;
+}
+
+/* ── WORKSPACE ── */
+.workspace { flex:1; overflow: hidden; display: flex; }
+.content { flex:1; overflow-y: auto; padding: 28px 32px; }
+.content::-webkit-scrollbar { width: 5px; }
+.content::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+/* ── PAGE HEADER ── */
+.page-header { margin-bottom: 28px; }
+.page-title { font-size: 1.5rem; font-weight: 800; letter-spacing: -.03em; margin-bottom: 4px; }
+.page-sub { font-size: .82rem; color: var(--text2); }
+
+/* ── ANNOUNCE PAGE ── */
+.announce-compose {
+  background: var(--panel); border: 1px solid var(--border2); border-radius: 12px;
+  padding: 20px; margin-bottom: 24px;
+}
+.compose-header { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.compose-avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--accent); color:#0c0d13; display:flex; align-items:center; justify-content:center; font-size:.75rem; font-weight:700; flex-shrink:0; }
+.compose-meta { flex:1; }
+.compose-name { font-size: .82rem; font-weight: 600; }
+.compose-hint { font-size: .7rem; color: var(--text2); }
+.compose-input {
+  width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+  padding: 12px 14px; color: var(--text); font-family: var(--sans); font-size: .85rem;
+  outline: none; resize: none; height: 80px; line-height: 1.5; transition: border-color .15s;
+  margin-bottom: 10px;
+}
+.compose-input:focus { border-color: var(--accent); }
+.compose-footer { display:flex; align-items:center; gap: 8px; }
+.compose-tags { display:flex; gap:6px; flex:1; }
+.tag-btn {
+  font-size: .68rem; font-weight: 600; padding: 4px 10px; border-radius: 5px; border: 1px solid var(--border2);
+  background: transparent; color: var(--text2); cursor: pointer; transition: all .12s; font-family: var(--sans);
+}
+.tag-btn:hover, .tag-btn.sel { border-color: currentColor; }
+.tag-btn.event  { color: var(--blue); }   .tag-btn.event.sel  { background: rgba(91,156,246,.12); }
+.tag-btn.update { color: var(--accent); } .tag-btn.update.sel { background: rgba(79,255,176,.1); }
+.tag-btn.urgent { color: var(--red); }    .tag-btn.urgent.sel { background: rgba(255,82,102,.12); }
+.tag-btn.info   { color: var(--purple); } .tag-btn.info.sel   { background: rgba(167,139,250,.12); }
+.post-btn {
+  background: var(--accent); color: #0c0d13; border: none; border-radius: 7px;
+  padding: 8px 18px; font-family: var(--sans); font-size: .82rem; font-weight: 700;
+  cursor: pointer; transition: all .15s;
+}
+.post-btn:hover { filter: brightness(1.08); }
+
+/* ── POSTS ── */
+.posts-list { display: flex; flex-direction: column; gap: 14px; }
+.post-card {
+  background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+  padding: 20px 22px; transition: border-color .15s;
+  animation: fadeUp .3s ease;
+}
+.post-card:hover { border-color: var(--border2); }
+.post-card-header { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+.post-avatar { width: 34px; height: 34px; border-radius: 50%; display:flex; align-items:center; justify-content:center; font-size:.78rem; font-weight:700; flex-shrink:0; }
+.post-info { flex:1; }
+.post-name-row { display:flex; align-items:center; gap: 8px; margin-bottom: 3px; }
+.post-name { font-size: .85rem; font-weight: 600; }
+.post-tag {
+  font-size: .6rem; font-weight: 700; padding: 2px 8px; border-radius: 4px; letter-spacing: .05em;
+}
+.pt-event  { background: rgba(91,156,246,.15); color: var(--blue); }
+.pt-update { background: rgba(79,255,176,.1);  color: var(--accent); }
+.pt-urgent { background: rgba(255,82,102,.15); color: var(--red); }
+.pt-info   { background: rgba(167,139,250,.15);color: var(--purple); }
+.post-time { font-size: .68rem; color: var(--text3); font-family: var(--mono); }
+.post-body { font-size: .85rem; line-height: 1.7; color: var(--text2); white-space: pre-wrap; }
+.post-body strong { color: var(--text); font-weight: 600; }
+.post-footer { display:flex; align-items:center; gap:12px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+.react-btn {
+  display:flex; align-items:center; gap:5px; background:transparent; border:1px solid var(--border);
+  border-radius:6px; padding:4px 10px; font-size:.75rem; color:var(--text2); cursor:pointer;
+  transition:all .12s; font-family: var(--sans);
+}
+.react-btn:hover { background: var(--border); color: var(--text); }
+.react-btn.reacted { background: var(--accent-dim); border-color: rgba(79,255,176,.3); color: var(--accent); }
+.post-views { margin-left:auto; font-size:.68rem; color:var(--text3); font-family:var(--mono); }
+
+/* ── STATUS PAGE ── */
+.status-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px,1fr)); gap: 16px; margin-bottom: 28px; }
+.stat-card {
+  background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 22px;
+  transition: border-color .15s;
+}
+.stat-card:hover { border-color: var(--border2); }
+.stat-card-header { display:flex; align-items:center; justify-content:space-between; margin-bottom: 14px; }
+.stat-label { font-size: .72rem; color: var(--text2); font-weight: 500; text-transform: uppercase; letter-spacing: .07em; }
+.stat-status { display:flex; align-items:center; gap:5px; font-size: .7rem; font-weight:600; }
+.ss-dot { width:7px; height:7px; border-radius:50%; }
+.ss-green  { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+.ss-yellow { background: var(--yellow); box-shadow: 0 0 6px var(--yellow); }
+.ss-red    { background: var(--red);    box-shadow: 0 0 6px var(--red); }
+.stat-name { font-size: 1rem; font-weight: 700; letter-spacing:-.02em; margin-bottom: 6px; }
+.stat-desc { font-size: .75rem; color: var(--text2); line-height: 1.5; }
+.stat-progress { margin-top: 14px; }
+.progress-label { display:flex; justify-content:space-between; font-size: .68rem; color: var(--text2); margin-bottom: 6px; }
+.progress-bar-bg { height: 5px; background: var(--border2); border-radius: 3px; overflow:hidden; }
+.progress-bar { height: 100%; border-radius: 3px; transition: width .6s ease; }
+.pb-green  { background: linear-gradient(90deg, var(--accent), #00d4a0); }
+.pb-yellow { background: linear-gradient(90deg, var(--yellow), #ffb830); }
+.pb-blue   { background: linear-gradient(90deg, var(--blue), #7ab8ff); }
+.pb-purple { background: linear-gradient(90deg, var(--purple), #c4b5fd); }
+
+.timeline-section { margin-bottom: 8px; }
+.section-title { font-size: .72rem; font-weight: 700; color: var(--text2); text-transform: uppercase; letter-spacing: .1em; margin-bottom: 14px; display:flex; align-items:center; gap:10px; }
+.section-title::after { content:''; flex:1; height:1px; background:var(--border); }
+
+.timeline { display:flex; flex-direction:column; gap:0; }
+.tl-item {
+  display:flex; gap:16px; position:relative;
+  padding-bottom: 20px;
+}
+.tl-item:last-child { padding-bottom: 0; }
+.tl-left { display:flex; flex-direction:column; align-items:center; flex-shrink:0; width: 28px; }
+.tl-dot { width:11px; height:11px; border-radius:50%; flex-shrink:0; margin-top: 4px; border: 2px solid var(--bg); }
+.tl-line { flex:1; width:2px; background:var(--border); margin-top: 4px; }
+.tl-item:last-child .tl-line { display:none; }
+.tl-body { flex:1; padding-bottom: 0; }
+.tl-title { font-size: .85rem; font-weight: 600; margin-bottom: 3px; }
+.tl-meta  { font-size: .7rem; color: var(--text3); font-family: var(--mono); margin-bottom: 4px; }
+.tl-text  { font-size: .8rem; color: var(--text2); line-height: 1.5; }
+.tl-badge {
+  display:inline-block; font-size:.6rem; font-weight:700; padding: 2px 7px; border-radius:4px; margin-left: 6px;
+}
+.tb-done    { background:rgba(79,255,176,.12);  color:var(--accent); }
+.tb-wip     { background:rgba(91,156,246,.12);  color:var(--blue); }
+.tb-planned { background:rgba(167,139,250,.12); color:var(--purple); }
+
+/* ── EVENTS PAGE ── */
+.events-grid { display:grid; grid-template-columns: repeat(auto-fill,minmax(300px,1fr)); gap:16px; }
+.event-card {
+  background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+  overflow: hidden; transition: all .15s; cursor: pointer;
+}
+.event-card:hover { border-color: var(--border2); transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,.3); }
+.event-banner { height: 80px; display:flex; align-items:center; justify-content:center; font-size: 2rem; position:relative; overflow:hidden; }
+.eb-1 { background: linear-gradient(135deg,#1a1f3a,#0d1429); }
+.eb-2 { background: linear-gradient(135deg,#1a1529,#0f0d1f); }
+.eb-3 { background: linear-gradient(135deg,#0d1f1a,#071510); }
+.eb-4 { background: linear-gradient(135deg,#1f1a0d,#1a1204); }
+.event-banner .date-chip {
+  position:absolute; top:10px; right:10px;
+  background: rgba(0,0,0,.5); backdrop-filter:blur(6px);
+  border: 1px solid rgba(255,255,255,.1); border-radius:6px;
+  padding: 4px 10px; font-family:var(--mono); font-size:.65rem; color: var(--text2);
+}
+.event-body { padding: 18px 20px; }
+.event-title { font-size: .95rem; font-weight: 700; letter-spacing:-.02em; margin-bottom: 6px; }
+.event-desc  { font-size: .78rem; color: var(--text2); line-height: 1.55; margin-bottom: 14px; }
+.event-footer { display:flex; align-items:center; justify-content:space-between; }
+.event-type { font-size: .65rem; font-weight: 700; padding: 3px 9px; border-radius:5px; }
+.et-online { background:rgba(79,255,176,.1);  color:var(--accent); }
+.et-offline{ background:rgba(91,156,246,.12); color:var(--blue); }
+.attend-btn {
+  font-size:.72rem; font-weight:600; padding: 5px 14px; border-radius:6px; border:1px solid var(--border2);
+  background:transparent; color:var(--text2); cursor:pointer; transition:all .12s; font-family:var(--sans);
+}
+.attend-btn:hover { border-color:var(--accent); color:var(--accent); background:var(--accent-dim); }
+.attend-btn.going { background:var(--accent); color:#0c0d13; border-color:var(--accent); }
+
+/* ── MEMBERS SIDEBAR ── */
+.members-panel {
+  width: 220px; border-left: 1px solid var(--border); background: var(--panel);
+  display:flex; flex-direction:column; flex-shrink:0; overflow:hidden;
+}
+.mp-header { padding: 16px 14px 8px; font-size:.65rem; font-weight:700; color:var(--text3); text-transform:uppercase; letter-spacing:.1em; }
+.mp-list { flex:1; overflow-y:auto; padding: 0 8px 8px; }
+.mp-list::-webkit-scrollbar { width:3px; }
+.mp-list::-webkit-scrollbar-thumb { background:var(--border2); }
+.member-row {
+  display:flex; align-items:center; gap:8px; padding: 7px 8px; border-radius:7px;
+  cursor:pointer; transition:background .12s;
+}
+.member-row:hover { background: var(--border); }
+.mr-avatar { width:28px; height:28px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:.65rem; font-weight:700; flex-shrink:0; position:relative; }
+.mr-status { position:absolute; bottom:-1px; right:-1px; width:8px; height:8px; border-radius:50%; border:2px solid var(--panel); }
+.online  { background: var(--accent); }
+.away    { background: var(--yellow); }
+.offline { background: var(--text3); }
+.mr-info { flex:1; min-width:0; }
+.mr-name { font-size:.77rem; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.mr-label{ font-size:.62rem; color:var(--text3); }
+
+/* ── NOTIF STACK ── */
+.notif-stack { position:fixed; bottom:20px; right:20px; display:flex; flex-direction:column; gap:8px; z-index:9999; pointer-events:none; }
+.notif {
+  background:var(--panel); border:1px solid var(--border2); border-left:3px solid var(--accent);
+  border-radius:8px; padding:10px 14px; min-width:220px; max-width:280px;
+  animation:notifIn .25s ease; pointer-events:all; cursor:pointer;
+  box-shadow: 0 8px 24px rgba(0,0,0,.4); font-size:.78rem;
+}
+.notif.ev  { border-left-color: var(--blue); }
+.notif.urg { border-left-color: var(--red); }
+@keyframes notifIn { from{opacity:0;transform:translateX(16px)} to{opacity:1;transform:none} }
+.notif-t { font-weight:600; margin-bottom:2px; }
+.notif-b { color:var(--text2); font-size:.7rem; }
+
+/* ── PAGE HIDDEN ── */
+.page { display:none; width:100%; }
+.page.active { display:block; }
+</style>
+</head>
+<body>
+
+<!-- ══ PASSWORD ══ -->
+<div id="screenPassword" class="screen">
+  <div class="pw-card">
+    <div class="pw-logo">
+      <span class="logo-pill"></span>
+      <span>arielogic Dashboard</span>
+    </div>
+    <div class="pw-lock">🔑</div>
+    <h2>アクセスコード</h2>
+    <p>このアプリを利用するには<br>アクセスコードが必要です。</p>
+    <div class="pw-input-wrap">
+      <input class="pw-input" id="pwInput" type="password" placeholder="アクセスコードを入力" autocomplete="off" onkeydown="if(event.key==='Enter')submitPw()">
+      <button class="pw-toggle" onclick="togglePwVisible()" id="pwToggle">👁</button>
+    </div>
+    <div class="pw-error" id="pwError"></div>
+    <button class="pw-btn" onclick="submitPw()">確認 →</button>
+  </div>
+</div>
+
+<!-- ══ ONBOARDING ══ -->
+<div id="screenOnboard" class="screen" style="display:none">
+  <div class="onboard-card">
+    <div class="onboard-logo">
+      <span class="logo-pill"></span>
+      <span>arielogic Dashboard</span>
+    </div>
+    <h2>ようこそ 👋</h2>
+    <p>表示名を設定してください。<br>チームメンバーに表示される名前です。</p>
+    <input class="onboard-input" id="nameInput" type="text" placeholder="例: 田中 太郎" maxlength="20" autocomplete="off">
+    <input class="onboard-input" id="roleInput" type="text" placeholder="役割（例: エンジニア）" maxlength="20" autocomplete="off" style="margin-top:8px">
+    <button class="onboard-btn" id="startBtn" onclick="startApp()" disabled>始める →</button>
+  </div>
+</div>
+
+<!-- ══ APP ══ -->
+<div id="app" style="display:none">
+
+  <!-- TITLEBAR -->
+  <div class="titlebar">
+    <div class="tb-dots"><span class="d-r"></span><span class="d-y"></span><span class="d-g"></span></div>
+    <div class="tb-logo"><span class="tb-lp"></span> arielogic Dashboard</div>
+    <div class="tb-right">
+      <div class="user-chip" id="userChip">
+        <div class="uc-avatar" id="ucAvatar">K</div>
+        <span id="ucName">Kei</span>
+      </div>
+      <div class="tb-version">v1.0.0</div>
+    </div>
+  </div>
+
+  <!-- NAV -->
+  <div class="nav">
+    <button class="nav-btn active" onclick="goPage('announce',this)"><span class="nb-icon">📢</span> アナウンス <span class="nav-badge" id="badgeNew" style="display:none">NEW</span></button>
+    <button class="nav-btn" onclick="goPage('status',this)"><span class="nb-icon">⚙️</span> 開発状況</button>
+    <button class="nav-btn" onclick="goPage('events',this)"><span class="nb-icon">📅</span> イベント</button>
+  </div>
+
+  <!-- WORKSPACE -->
+  <div class="workspace">
+    <div class="content" id="mainContent">
+
+      <!-- ── ANNOUNCE ── -->
+      <div id="page-announce" class="page active">
+        <div class="page-header">
+          <div class="page-title">📢 アナウンス</div>
+          <div class="page-sub">チームへのお知らせを投稿できます</div>
+        </div>
+
+        <div class="announce-compose">
+          <div class="compose-header">
+            <div class="compose-avatar" id="composeAvatar">K</div>
+            <div class="compose-meta">
+              <div class="compose-name" id="composeName">あなた</div>
+              <div class="compose-hint">チーム全員に通知されます</div>
+            </div>
+          </div>
+          <textarea class="compose-input" id="composeText" placeholder="お知らせ内容を入力…"></textarea>
+          <div class="compose-footer">
+            <div class="compose-tags">
+              <button class="tag-btn event"  onclick="toggleTag(this,'event')">📅 イベント</button>
+              <button class="tag-btn update" onclick="toggleTag(this,'update')">🔧 アップデート</button>
+              <button class="tag-btn urgent" onclick="toggleTag(this,'urgent')">🔴 緊急</button>
+              <button class="tag-btn info"   onclick="toggleTag(this,'info')">💡 お知らせ</button>
+            </div>
+            <button class="post-btn" onclick="postAnnounce()">投稿</button>
+          </div>
+        </div>
+
+        <div class="posts-list" id="postsList"></div>
+      </div>
+
+      <!-- ── STATUS ── -->
+      <div id="page-status" class="page">
+        <div class="page-header">
+          <div class="page-title">⚙️ 開発状況</div>
+          <div class="page-sub">各機能・サービスの開発進捗</div>
+        </div>
+
+        <div class="status-grid">
+          <div class="stat-card">
+            <div class="stat-card-header">
+              <span class="stat-label">コアエンジン</span>
+              <span class="stat-status"><span class="ss-dot ss-green"></span><span style="color:var(--accent)">安定</span></span>
+            </div>
+            <div class="stat-name">セッション同期</div>
+            <div class="stat-desc">リアルタイムの状態同期エンジン。WebSocket ベースで安定稼働中。</div>
+            <div class="stat-progress">
+              <div class="progress-label"><span>進捗</span><span>92%</span></div>
+              <div class="progress-bar-bg"><div class="progress-bar pb-green" style="width:92%"></div></div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card-header">
+              <span class="stat-label">UI / フロントエンド</span>
+              <span class="stat-status"><span class="ss-dot ss-yellow"></span><span style="color:var(--yellow)">開発中</span></span>
+            </div>
+            <div class="stat-name">Dashboard v2</div>
+            <div class="stat-desc">新しいレイアウトとダークモード対応。現在 beta テスト中。</div>
+            <div class="stat-progress">
+              <div class="progress-label"><span>進捗</span><span>67%</span></div>
+              <div class="progress-bar-bg"><div class="progress-bar pb-yellow" style="width:67%"></div></div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card-header">
+              <span class="stat-label">API</span>
+              <span class="stat-status"><span class="ss-dot ss-green"></span><span style="color:var(--accent)">稼働中</span></span>
+            </div>
+            <div class="stat-name">REST API v3</div>
+            <div class="stat-desc">エンドポイントを再設計。レスポンス速度が旧版比 2.4x 向上。</div>
+            <div class="stat-progress">
+              <div class="progress-label"><span>進捗</span><span>100%</span></div>
+              <div class="progress-bar-bg"><div class="progress-bar pb-blue" style="width:100%"></div></div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card-header">
+              <span class="stat-label">インフラ</span>
+              <span class="stat-status"><span class="ss-dot ss-yellow"></span><span style="color:var(--yellow)">移行中</span></span>
+            </div>
+            <div class="stat-name">クラウド移行</div>
+            <div class="stat-desc">オンプレからクラウドへの移行作業。来月完了予定。</div>
+            <div class="stat-progress">
+              <div class="progress-label"><span>進捗</span><span>45%</span></div>
+              <div class="progress-bar-bg"><div class="progress-bar pb-purple" style="width:45%"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="timeline-section">
+          <div class="section-title">開発タイムライン</div>
+          <div class="timeline">
+            <div class="tl-item">
+              <div class="tl-left"><div class="tl-dot" style="background:var(--accent)"></div><div class="tl-line"></div></div>
+              <div class="tl-body">
+                <div class="tl-title">REST API v3 リリース <span class="tl-badge tb-done">完了</span></div>
+                <div class="tl-meta">2026-05-10</div>
+                <div class="tl-text">全エンドポイントを再設計。認証フローを OAuth2 に統一。</div>
+              </div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-left"><div class="tl-dot" style="background:var(--accent)"></div><div class="tl-line"></div></div>
+              <div class="tl-body">
+                <div class="tl-title">セッション同期エンジン v2 <span class="tl-badge tb-done">完了</span></div>
+                <div class="tl-meta">2026-05-18</div>
+                <div class="tl-text">接続安定性を大幅改善。遅延を平均 120ms → 28ms に削減。</div>
+              </div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-left"><div class="tl-dot" style="background:var(--blue)"></div><div class="tl-line"></div></div>
+              <div class="tl-body">
+                <div class="tl-title">Dashboard v2 beta <span class="tl-badge tb-wip">進行中</span></div>
+                <div class="tl-meta">2026-06-01（予定）</div>
+                <div class="tl-text">新 UI のベータ版を限定公開。フィードバック収集中。</div>
+              </div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-left"><div class="tl-dot" style="background:var(--purple)"></div><div class="tl-line"></div></div>
+              <div class="tl-body">
+                <div class="tl-title">クラウド移行完了 <span class="tl-badge tb-planned">予定</span></div>
+                <div class="tl-meta">2026-06-20（予定）</div>
+                <div class="tl-text">全サービスをクラウドへ完全移行。ダウンタイム最小化対応済み。</div>
+              </div>
+            </div>
+            <div class="tl-item">
+              <div class="tl-left"><div class="tl-dot" style="background:var(--purple)"></div><div class="tl-line"></div></div>
+              <div class="tl-body">
+                <div class="tl-title">v1.1.0 正式リリース <span class="tl-badge tb-planned">予定</span></div>
+                <div class="tl-meta">2026-07-01（予定）</div>
+                <div class="tl-text">Dashboard v2 + クラウド基盤を含む次期メジャーアップデート。</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── EVENTS ── -->
+      <div id="page-events" class="page">
+        <div class="page-header">
+          <div class="page-title">📅 イベント</div>
+          <div class="page-sub">直近・予定のチームイベント</div>
+        </div>
+        <div class="events-grid" id="eventsGrid"></div>
+      </div>
+
+    </div>
+
+    <!-- MEMBERS PANEL -->
+    <div class="members-panel">
+      <div class="mp-header">メンバー</div>
+      <div class="mp-list" id="memberList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- NOTIF STACK -->
+<div class="notif-stack" id="notifStack"></div>
+
+<script type="module">
+// ╔══════════════════════════════════════════════════════════════════╗
+// ║  FIREBASE 設定  ―  ここを自分のプロジェクトの値に書き換えるだけ  ║
+// ╚══════════════════════════════════════════════════════════════════╝
+const FIREBASE_CONFIG = {
+  apiKey:            "YOUR_API_KEY",
+  authDomain:        "YOUR_PROJECT_ID.firebaseapp.com",
+  projectId:         "YOUR_PROJECT_ID",
+  storageBucket:     "YOUR_PROJECT_ID.appspot.com",
+  messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
+  appId:             "YOUR_APP_ID"
+};
+// ════════════════════════════════════════════════════════════════════
+
+import { initializeApp }                          from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getFirestore, collection, addDoc,
+         onSnapshot, query, orderBy,
+         serverTimestamp }                         from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+// Firebase が未設定（プレースホルダーのまま）かチェック
+const FB_READY = FIREBASE_CONFIG.apiKey !== "YOUR_API_KEY";
+
+let db = null;
+if (FB_READY) {
+  const fbApp = initializeApp(FIREBASE_CONFIG);
+  db = getFirestore(fbApp);
+}
+
+// ══ STATE ══
+let myName = '', myRole = '', myInitial = '';
+let selectedTag = '';
+const COLORS = ['#4fffb0','#5b9cf6','#ffd166','#a78bfa','#ff9d5c','#ff5266','#34d399','#f472b6'];
+function colorFor(name) { let h=0; for(const c of name) h=(h+c.charCodeAt(0))*31; return COLORS[Math.abs(h)%COLORS.length]; }
+function initial(name) { return name.trim().slice(0,1).toUpperCase() || '?'; }
+
+// ══ ストレージキー（ローカル用） ══
+const STORAGE_KEY   = 'arielogic_user';
+const POSTS_KEY     = 'arielogic_posts';
+const EVENTS_KEY    = 'arielogic_events';
+const PW_AUTH_KEY   = 'arielogic_pw_ok';
+
+// ══ パスワード（初回のみ） ══
+const CORRECT_PW = 'ArIelOgiC2o26';
+
+// ══ 起動フロー ══
+// パスワード認証済み？ → ユーザー登録済み？ → アプリ起動
+// パスワード未認証   → パスワード画面
+// パスワード認証済み・ユーザー未登録 → オンボーディング
+(function init() {
+  const pwOk  = localStorage.getItem(PW_AUTH_KEY) === '1';
+  const saved = loadUser();
+
+  if (!pwOk) {
+    // 初回：パスワード画面を表示（他は非表示）
+    document.getElementById('screenPassword').style.display = '';
+    document.getElementById('screenOnboard').style.display  = 'none';
+    document.getElementById('app').style.display            = 'none';
+    document.getElementById('pwInput').focus();
+    return;
+  }
+
+  // パスワード認証済み
+  document.getElementById('screenPassword').style.display = 'none';
+
+  if (saved) {
+    applyUser(saved.name, saved.role);
+    showApp();
+    loadPersistedPosts();
+    renderEvents();
+  } else {
+    document.getElementById('screenOnboard').style.display = '';
+    document.getElementById('nameInput').addEventListener('input', validateOnboard);
+    document.getElementById('roleInput').addEventListener('input', validateOnboard);
+    document.getElementById('nameInput').addEventListener('keydown', e => { if(e.key==='Enter') document.getElementById('roleInput').focus(); });
+    document.getElementById('roleInput').addEventListener('keydown', e => { if(e.key==='Enter') startApp(); });
+    document.getElementById('nameInput').focus();
+  }
+})();
+
+// ── パスワード画面 ──
+function submitPw() {
+  const input = document.getElementById('pwInput');
+  const err   = document.getElementById('pwError');
+  if (input.value === CORRECT_PW) {
+    localStorage.setItem(PW_AUTH_KEY, '1');
+    document.getElementById('screenPassword').style.display = 'none';
+    const saved = loadUser();
+    if (saved) {
+      applyUser(saved.name, saved.role);
+      showApp();
+      loadPersistedPosts();
+      renderEvents();
+    } else {
+      const ob = document.getElementById('screenOnboard');
+      ob.style.display = '';
+      document.getElementById('nameInput').addEventListener('input', validateOnboard);
+      document.getElementById('roleInput').addEventListener('input', validateOnboard);
+      document.getElementById('nameInput').addEventListener('keydown', e => { if(e.key==='Enter') document.getElementById('roleInput').focus(); });
+      document.getElementById('roleInput').addEventListener('keydown', e => { if(e.key==='Enter') startApp(); });
+      document.getElementById('nameInput').focus();
+    }
+  } else {
+    err.textContent = 'アクセスコードが正しくありません';
+    input.classList.add('error');
+    input.value = '';
+    setTimeout(() => { input.classList.remove('error'); err.textContent = ''; }, 1200);
+    input.focus();
+  }
+}
+window.submitPw = submitPw;
+
+function togglePwVisible() {
+  const input  = document.getElementById('pwInput');
+  const toggle = document.getElementById('pwToggle');
+  if (input.type === 'password') { input.type = 'text';     toggle.textContent = '🙈'; }
+  else                           { input.type = 'password'; toggle.textContent = '👁';  }
+}
+window.togglePwVisible = togglePwVisible;
+
+// ── ユーザー保存・読み込み ──
+function saveUser(name, role) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ name, role })); } catch(_) {}
+}
+function loadUser() {
+  try {
+    const v = localStorage.getItem(STORAGE_KEY);
+    return v ? JSON.parse(v) : null;
+  } catch(_) { return null; }
+}
+
+// ── ユーザー情報をUIに反映 ──
+function applyUser(name, role) {
+  myName    = name;
+  myRole    = role;
+  myInitial = initial(name);
+  const col = colorFor(name);
+  document.getElementById('ucAvatar').textContent    = myInitial;
+  document.getElementById('ucAvatar').style.background = col;
+  document.getElementById('ucName').textContent      = myName;
+  document.getElementById('composeAvatar').textContent  = myInitial;
+  document.getElementById('composeAvatar').style.background = col;
+  document.getElementById('composeName').textContent = myName;
+}
+
+// ── アプリ画面を表示 ──
+function showApp() {
+  document.getElementById('screenPassword').style.display = 'none';
+  document.getElementById('screenOnboard').style.display  = 'none';
+  const app = document.getElementById('app');
+  app.style.display       = 'flex';
+  app.style.flexDirection = 'column';
+  app.style.height        = '100%';
+  // 自分だけメンバーリストに追加（重複防止）
+  if (!document.querySelector('.member-row')) {
+    const col = colorFor(myName);
+    const el = document.createElement('div');
+    el.className = 'member-row';
+    el.innerHTML = `
+      <div class="mr-avatar" style="background:${col};color:#0c0d13">
+        ${myInitial || initial(myName)}
+        <div class="mr-status online"></div>
+      </div>
+      <div class="mr-info">
+        <div class="mr-name">${myName} <span style="color:var(--text3);font-size:.6rem">(あなた)</span></div>
+        <div class="mr-label">${myRole}</div>
+      </div>`;
+    document.getElementById('memberList').prepend(el);
+  }
+}
+
+// ══ ONBOARDING ══
+function validateOnboard() {
+  document.getElementById('startBtn').disabled =
+    document.getElementById('nameInput').value.trim().length === 0;
+}
+
+function startApp() {
+  const name = document.getElementById('nameInput').value.trim();
+  const role = document.getElementById('roleInput').value.trim() || 'メンバー';
+  if (!name) return;
+  saveUser(name, role);
+  applyUser(name, role);
+  showApp();
+  initPosts();
+  renderEvents();
+}
+window.startApp = startApp;
+
+// ══ PAGES ══
+function goPage(name, btn) {
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  if (name === 'announce') document.getElementById('badgeNew').style.display = 'none';
+}
+window.goPage = goPage;
+
+// ══ TAG ══
+function toggleTag(btn, tag) {
+  const was = btn.classList.contains('sel');
+  document.querySelectorAll('.tag-btn').forEach(b => b.classList.remove('sel'));
+  if (!was) { btn.classList.add('sel'); selectedTag = tag; }
+  else selectedTag = '';
+}
+window.toggleTag = toggleTag;
+
+// ══ POST ══
+const tagMeta = {
+  event:  { label:'📅 イベント',      cls:'pt-event'  },
+  update: { label:'🔧 アップデート',  cls:'pt-update' },
+  urgent: { label:'🔴 緊急',         cls:'pt-urgent' },
+  info:   { label:'💡 お知らせ',     cls:'pt-info'   },
+};
+
+function timeStr() {
+  const n = new Date();
+  return `${n.getMonth()+1}/${n.getDate()} ${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')}`;
+}
+
+// ── 投稿の初期化（Firebase or localStorage） ──
+function initPosts() {
+  if (FB_READY) {
+    // Firestore: リアルタイムリスナーで全員の投稿を受信
+    const q = query(collection(db, 'posts'), orderBy('createdAt', 'desc'));
+    onSnapshot(q, snap => {
+      document.getElementById('postsList').innerHTML = '';
+      snap.docs.forEach(doc => renderPost({ id: doc.id, ...doc.data() }));
+    });
+  } else {
+    // Firebase未設定 → localStorageフォールバック
+    loadPersistedPosts();
+  }
+}
+
+// ── 投稿送信 ──
+async function postAnnounce() {
+  const text = document.getElementById('composeText').value.trim();
+  if (!text) { notify('内容を入力してください','','urg'); return; }
+
+  const p = {
+    name: myName, role: myRole, col: colorFor(myName),
+    tag: selectedTag, tagLabel: selectedTag ? tagMeta[selectedTag].label : '',
+    body: text, time: timeStr(), views: 1
+  };
+
+  if (FB_READY) {
+    try {
+      await addDoc(collection(db, 'posts'), { ...p, createdAt: serverTimestamp() });
+      // リスナーが自動でUIを更新するのでrenderPostは不要
+    } catch(e) {
+      notify('投稿に失敗しました', e.message, 'urg');
+      return;
+    }
+  } else {
+    // localStorageフォールバック
+    const posts = loadRawPosts();
+    posts.push(p);
+    savePosts(posts);
+    renderPost(p);
+  }
+
+  document.getElementById('composeText').value = '';
+  document.querySelectorAll('.tag-btn').forEach(b => b.classList.remove('sel'));
+  selectedTag = '';
+  notify('投稿しました', FB_READY ? 'チーム全員に共有されました' : 'チームに通知されました（ローカル保存）', 'normal');
+}
+window.postAnnounce = postAnnounce;
+
+function renderPost(p) {
+  const list = document.getElementById('postsList');
+  // 重複チェック（FirebaseのリアルタイムリスナーはFULL差し替えなので不要だが安全のため）
+  if (p.id && document.getElementById('post-' + p.id)) return;
+  const div = document.createElement('div');
+  div.className = 'post-card';
+  if (p.id) div.id = 'post-' + p.id;
+  const tagHTML = p.tag
+    ? `<span class="post-tag ${tagMeta[p.tag].cls}">${p.tagLabel}</span>` : '';
+  div.innerHTML = `
+    <div class="post-card-header">
+      <div class="post-avatar" style="background:${p.col};color:#0c0d13">${initial(p.name)}</div>
+      <div class="post-info">
+        <div class="post-name-row">
+          <span class="post-name">${p.name}</span>${tagHTML}
+        </div>
+        <div class="post-time">${p.role} · ${p.time}</div>
+      </div>
+    </div>
+    <div class="post-body">${p.body.replace(/</g,'&lt;')}</div>
+    <div class="post-footer">
+      <button class="react-btn" onclick="react(this,'👍')">👍 <span>0</span></button>
+      <button class="react-btn" onclick="react(this,'🎉')">🎉 <span>0</span></button>
+      <button class="react-btn" onclick="react(this,'👀')">👀 <span>0</span></button>
+      <span class="post-views">👁 ${p.views} 閲覧</span>
+    </div>`;
+  list.appendChild(div);
+}
+
+// ── localStorageフォールバック用 ──
+function savePosts(posts) {
+  try { localStorage.setItem(POSTS_KEY, JSON.stringify(posts)); } catch(_) {}
+}
+function loadRawPosts() {
+  try { const v = localStorage.getItem(POSTS_KEY); return v ? JSON.parse(v) : []; } catch(_) { return []; }
+}
+function loadPersistedPosts() {
+  loadRawPosts().forEach(p => renderPost(p));
+}
+
+function react(btn, emoji) {
+  const cnt = btn.querySelector('span');
+  if (btn.classList.contains('reacted')) {
+    btn.classList.remove('reacted');
+    cnt.textContent = Math.max(0, +cnt.textContent - 1);
+  } else {
+    btn.classList.add('reacted');
+    cnt.textContent = +cnt.textContent + 1;
+  }
+}
+window.react = react;
+
+// ══ EVENTS ══
+function renderEvents() {
+  let events = [];
+  try { const v = localStorage.getItem(EVENTS_KEY); events = v ? JSON.parse(v) : []; } catch(_) {}
+  const grid = document.getElementById('eventsGrid');
+  if (events.length === 0) {
+    grid.innerHTML = `
+      <div style="grid-column:1/-1;text-align:center;padding:60px 0;color:var(--text3)">
+        <div style="font-size:2rem;margin-bottom:12px">📅</div>
+        <div style="font-size:.85rem">イベントはまだありません</div>
+      </div>`;
+    return;
+  }
+  const banners = ['eb-1','eb-2','eb-3','eb-4'];
+  grid.innerHTML = events.map((e, i) => `
+    <div class="event-card">
+      <div class="event-banner ${banners[i % banners.length]}">
+        ${e.emoji || '📅'}
+        <span class="date-chip">${e.date}</span>
+      </div>
+      <div class="event-body">
+        <div class="event-title">${e.title}</div>
+        <div class="event-desc">${e.desc}</div>
+        <div class="event-footer">
+          <span class="event-type ${e.online ? 'et-online' : 'et-offline'}">${e.online ? 'online' : 'オフライン'}</span>
+          <button class="attend-btn" onclick="toggleAttend(this)">参加する</button>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function toggleAttend(btn) {
+  const going = btn.classList.toggle('going');
+  btn.textContent = going ? '✓ 参加予定' : '参加する';
+  if (going) notify('参加登録しました','イベントに登録されました','normal');
+}
+window.toggleAttend = toggleAttend;
+
+// ══ NOTIFY ══
+function notify(title, body, type='normal') {
+  const stack = document.getElementById('notifStack');
+  const el = document.createElement('div');
+  el.className = `notif ${type}`;
+  el.innerHTML = `<div class="notif-t">${title}</div>${body?`<div class="notif-b">${body}</div>`:''}`;
+  el.onclick = () => el.remove();
+  stack.appendChild(el);
+  setTimeout(() => {
+    el.style.transition = 'opacity .3s,transform .3s';
+    el.style.opacity = '0'; el.style.transform = 'translateX(12px)';
+    setTimeout(() => el.remove(), 300);
+  }, 4000);
+  while (stack.children.length > 4) stack.firstChild.remove();
+}
+</script>
+</body>
+</html>
